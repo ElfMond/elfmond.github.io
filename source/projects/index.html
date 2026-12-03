@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ElfMond 的两个交互工程案例：图纸审查与料场调度。">
+<title>工程案例 · ElfMond</title>
+<style>
+:root{color-scheme:dark;--bg:#0c141b;--panel:#101d27;--line:#263c48;--ink:#edf5f8;--muted:#a4bcc8;--cyan:#80f0de;--amber:#ffc583;--red:#ff9b88}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.wrap{width:min(1240px,calc(100% - 64px));margin:auto}
+.mono,.label,.tag{font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.11em}
+.top{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.top .wrap{display:flex;justify-content:space-between;gap:12px}
+.top a:hover,.foot a:hover{color:var(--cyan)}
+.top small,.muted{color:var(--muted)}
+.hero{border-bottom:1px solid var(--line);position:relative;background:radial-gradient(ellipse at 85% 32%,#13313b,transparent 53%),var(--bg)}
+.hero .wrap{min-height:356px;padding:50px 0 36px;display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:30px}
+.hero-art{width:100%;max-height:252px;display:block}
+.label{color:var(--cyan);margin:0}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(45px,6vw,84px);letter-spacing:-.05em;line-height:1.05;margin:12px 0 15px}
+h2{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;line-height:1.15;margin:8px 0 12px}
+.lede{color:var(--muted);max-width:37em;margin-bottom:23px}
+.jumps{display:flex;gap:8px;flex-wrap:wrap}
+.jumps a,button,.home{border:1px solid var(--line);border-radius:8px;background:#172832;padding:8px 12px}
+.jumps a:hover,button:hover{background:#213943;border-color:#567783}
+.case{padding:55px 0 0;scroll-margin-top:20px}
+.case-head{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:22px;margin-bottom:20px}
+.case-head p:last-child{margin:0}
+.case-head .muted{max-width:30em;justify-self:end}
+.console{border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden}
+.bar{min-height:49px;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.status{display:inline-flex;align-items:center;gap:7px;color:var(--cyan)}
+.status::before{content:"";width:7px;height:7px;border-radius:100%;background:currentColor}
+.audit,.yard{display:grid;grid-template-columns:minmax(230px,.70fr) minmax(0,1.65fr)}
+.controls{border-right:1px solid var(--line);padding:16px;min-width:0}
+.controls h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:7px}
+.result{display:block;width:100%;text-align:left;margin-top:8px}
+.result span,.result small{display:block}
+.result small{color:var(--muted);margin-top:3px}
+.result[aria-pressed=true]{border-color:#80f0de;background:#20403e}
+.result strong{font-size:13px;color:var(--amber);margin-right:7px}
+.info{margin-top:15px;padding:13px;border-left:2px solid var(--cyan);background:#0c171f;color:var(--muted);font-size:14px;min-height:70px}
+.info p{margin:0}
+.board{min-width:0;padding:14px;background-image:linear-gradient(#7499ae12 1px,transparent 1px),linear-gradient(90deg,#7499ae12 1px,transparent 1px);background-size:20px 20px}
+.board-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;color:var(--muted)}
+.drawing,.yard-svg{width:100%;height:auto;display:block}
+#evidence{fill:#ffc5833d;stroke:#b4431f;stroke-width:2.5}
+.hint{padding:12px 16px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin:0}
+.scenarios{display:grid;gap:8px;margin:11px 0}
+.scenarios button{text-align:left}
+.primary{background:var(--cyan);color:#082d29;border-color:var(--cyan);font-weight:700}
+.primary:hover{background:#a5fff0}
+button[aria-pressed=true]{background:#20403e;border-color:var(--cyan)}
+#run:disabled{opacity:.62;cursor:default}
+.progress{height:6px;border-radius:3px;background:#233843;overflow:hidden;margin:12px 0}
+#fill{height:100%;width:0;background:var(--cyan)}
+.steps{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0;color:var(--muted);font-size:13px}
+.steps b{color:var(--ink)}
+.foot{border-top:1px solid var(--line);margin-top:50px;padding:26px 0;color:var(--muted)}
+.foot .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.wrap{width:calc(100% - 30px)}.hero .wrap,.case-head,.audit,.yard{grid-template-columns:1fr;gap:0}.hero .wrap{padding:33px 0 20px}.hero-art{margin-top:12px;max-height:160px}.case{padding-top:37px}.case-head .muted{justify-self:start}.case-head .label{margin-bottom:6px}.controls{border-right:0;border-bottom:1px solid var(--line)}.board{padding:9px}.steps{gap:5px 9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body id="top">
+<header class="top"><div class="wrap"><a href="/">← ElfMond 博客</a><small class="mono">FIELD NOTES / 01–02</small></div></header>
+<main>
+<section class="hero"><div class="wrap">
+<div><p class="label">ELFMOND / 工程案例</p><h1>从图纸到料场</h1><p class="lede">两间可动手的工程工作台。点一条问题回到原图，再给一台堆取料机发一个模拟任务。</p>
+<nav class="jumps" aria-label="案例目录"><a href="#drawing">01 图纸审查 ↓</a><a href="#stockyard">02 料场调度 ↓</a></nav></div>
+<svg class="hero-art" viewBox="0 0 420 226" aria-hidden="true">
+<defs><pattern id="hero-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#254751" stroke-width="1"/></pattern></defs>
+<rect x="1" y="1" width="418" height="224" rx="12" fill="url(#hero-grid)" stroke="#34535d"/>
+<path d="M20 160H396M24 20V202M396 20V202" stroke="#34535d" stroke-dasharray="3 5" fill="none"/>
+<path d="M48 60H158V178H48Z M59 74H147V160H59Z M68 96H135V131H68Z M112 105H141 M84 87V144 M112 151H147" fill="#142b34" stroke="#80f0de" stroke-width="1.5"/>
+<path d="M112 147H147V161H112Z" fill="#ffc583" fill-opacity=".25" stroke="#ffc583"/>
+<path d="M153 154H192V109H222" stroke="#ffc583" stroke-dasharray="3 4" fill="none"/>
+<path d="M209 131L292 101L379 140L295 171Z" fill="#17363d" stroke="#568c91"/>
+<path d="M221 137L264 122L317 144L273 160Z M275 117L306 106L359 128L328 140Z" fill="#35655d" stroke="#80f0de"/>
+<path d="M240 140L332 174M247 136L339 170" stroke="#80f0de"/>
+<path d="M270 148V111L286 104V154M270 113L311 124L306 128L271 119" stroke="#ffc583" fill="#6d552f" stroke-width="2"/>
+<g fill="#a4bcc8" font-family="monospace" font-size="11"><text x="48" y="44">01 / EVIDENCE</text><text x="216" y="44">02 / DISPATCH</text><text x="48" y="202">SIMULATION ONLY</text></g>
+</svg></div></section>
+<div class="wrap">
+<section class="case" id="drawing" aria-labelledby="drawing-title">
+<div class="case-head"><div><p class="label">01 / DRAWING REVIEW</p><h2 id="drawing-title">报错能回到原图</h2></div><p class="muted">把系统台账、审查结果和图签证据放在一起。点一条结果，右侧直接翻到那张图并框出可疑字段。</p></div>
+<div class="console">
+<div class="bar"><span class="mono">审查工作台 / DRAWING REVIEW</span><span class="status tag">预生成结果 · 3 张示例图</span></div>
+<div class="audit">
+<div class="controls">
+<h3>审查结果</h3>
+<button class="result" type="button" data-page="0" aria-pressed="false"><span><strong>通过</strong> 图号一致</span><small>第 01 张 · 台账与图签一致</small></button>
+<button class="result" type="button" data-page="1" aria-pressed="true"><span><strong>差异</strong> 版号不一致</span><small>第 02 张 · 台账 B02 / 图签 B01</small></button>
+<button class="result" type="button" data-page="2" aria-pressed="false"><span><strong>待核</strong> 需人工复核</span><small>第 03 张 · 图签版号不清晰</small></button>
+<div class="info" aria-live="polite"><p id="doc-summary">台账 B02 · 图签 B01。请核对原图版号。</p></div>
+</div>
+<div class="board"><div class="board-head"><span class="mono" id="doc-page">图纸 02 / 03</span><span class="tag">原图证据 · 示例</span></div>
+<svg class="drawing" viewBox="0 0 620 330" role="img" aria-labelledby="drawing-svg-title">
+<title id="drawing-svg-title">示例图纸 02，框选版号字段</title>
+<rect x="1" y="1" width="618" height="328" rx="5" fill="#e7f0ef"/>
+<g stroke="#46656b" fill="none" stroke-width="1">
+<path d="M17 17H603V313H17Z M30 30H590V300H30Z"/>
+<path d="M60 69H421M60 78H421M69 57V87M406 57V87M76 108H376V219H76Z M176 108V219M272 108V219M76 159H376M66 238H384M70 232V248M378 232V248 M401 110H558V217H401Z M412 170H547M479 119V205M426 130L532 194M532 130L426 194" />
+<path d="M330 250H590V300H330Z M330 275H590 M498 250V300 M545 250V300"/>
+<path d="M41 159H588M224 96V229" stroke-dasharray="5 5" opacity=".44"/>
+</g>
+<g fill="#24444e" font-family="system-ui,sans-serif">
+<text x="85" y="62" font-size="11">示例构件 / 俯视</text><text x="410" y="102" font-size="11">剖面示意</text>
+<text id="drawing-name" x="339" y="267" font-size="12">试验平台布置</text><text x="507" y="267" font-size="10">版号</text><text x="552" y="267" font-size="10">张号</text>
+<text id="drawing-code" x="339" y="292" font-size="12">DEMO-102</text>
+<rect id="evidence" x="500" y="276" width="43" height="22" rx="2"/>
+<text id="drawing-rev" x="507" y="292" font-size="12" font-weight="700">B01</text><text id="drawing-page" x="553" y="292" font-size="12">02</text>
+</g></svg></div></div>
+<p class="hint">仅展示审查报告如何回溯证据。图纸与台账均为虚构，不上传文件，也不连接真实业务系统。</p>
+</div>
+<div class="steps"><b>流程</b><span>读取台账</span> → <span>定位图签</span> → <span>规则比对</span> → <span>定位证据 / 人工复核</span></div>
+</section>
+<section class="case" id="stockyard" aria-labelledby="yard-title">
+<div class="case-head"><div><p class="label">02 / STOCKYARD DISPATCH</p><h2 id="yard-title">设备为什么停下来？</h2></div><p class="muted">同一条任务，试两次：正常走行，再模拟区段占用。设备只能沿轨道走，释放区段后才继续。</p></div>
+<div class="console">
+<div class="bar"><span class="mono">调度工作台 / STOCKYARD</span><span class="status tag">浏览器仿真 · 无真实控制</span></div>
+<div class="yard">
+<div class="controls">
+<h3>任务 T-014 → 取料点 B</h3>
+<div class="scenarios"><button id="block" type="button" aria-pressed="false">占用区段</button><button id="show-cloud" type="button" aria-pressed="false">显示合成点云</button></div>
+<div class="row"><button id="run" class="primary" type="button">执行任务</button><button id="reset" type="button">重置</button></div>
+<div class="progress" aria-hidden="true"><div id="fill"></div></div>
+<div class="info" aria-live="polite"><p><strong id="yard-state">待命 · 等待任务</strong></p><p id="yard-note">先试正常走行，再占用区段重跑一次。</p></div>
+</div>
+<div class="board"><div class="board-head"><span class="mono">等轴视图 / SIM-YARD</span><span class="tag" id="zone-label">区段畅通</span></div>
+<svg class="yard-svg" viewBox="0 0 620 350" role="img" aria-labelledby="yard-svg-title">
+<title id="yard-svg-title">简化料场：设备沿轨道从起点行驶到取料点 B，轨道中间有可占用区段</title>
+<defs><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#17363a"/><stop offset="1" stop-color="#0f232b"/></linearGradient></defs>
+<path d="M31 137L350 56L587 158L272 258Z" fill="url(#ground)" stroke="#40717a"/>
+<path d="M31 137V158L272 280L587 178V158L272 258Z" fill="#15303a" stroke="#34545e"/>
+<g stroke="#41636b" opacity=".42"><path d="M92 121L331 238M154 105L395 218M217 89L459 198M282 72L525 177M78 161L400 77M127 185L449 98M177 210L500 121M227 234L548 142"/></g>
+<g stroke="#64a99b" stroke-width="1.2">
+<path fill="#264d47" d="M116 129L221 99L303 134L196 163Z"/>
+<path fill="#396c58" d="M116 129L158 114L221 93L303 134L196 153Z"/>
+<path fill="#264d47" d="M309 83L351 72L459 118L417 131Z"/>
+<path fill="#396c58" d="M309 83L335 68L351 67L459 118L417 122Z"/>
+</g>
+<g id="cloud" style="display:none" fill="#a0ffdf" aria-hidden="true"></g>
+<path d="M125 178L429 121M135 188L439 131" fill="none" stroke="#628d9b" stroke-width="2.4"/>
+<path d="M128 183L434 125" fill="none" stroke="#80f0de" stroke-width="2" stroke-dasharray="7 5"/>
+<path id="zone" d="M259 148L310 138L325 151L274 161Z" fill="#80f0de" fill-opacity=".12" stroke="#80f0de" stroke-dasharray="3 3"/>
+<g fill="#a4bcc8" font-family="monospace" font-size="13"><text x="107" y="214">START</text><text x="258" y="184">ZONE 02</text><text x="469" y="111">TARGET B</text></g>
+<circle cx="434" cy="125" r="10" fill="#123b39" stroke="#80f0de" stroke-width="2"/><circle cx="434" cy="125" r="3" fill="#80f0de"/>
+<g id="machine" transform="translate(128 183)">
+<ellipse cx="1" cy="5" rx="25" ry="9" fill="#061319" opacity=".7"/>
+<path d="M-17 1L13 -5L24 0L-7 7Z" fill="#a1693b" stroke="#ffc583"/>
+<path d="M-12 1V-40L8 -45V-3M-12 -39L8 -44" fill="none" stroke="#ffc583" stroke-width="4"/>
+<g id="boom"><path d="M-8 -39L45 -58L52 -51L1 -33Z" fill="#bb8248" stroke="#ffe0a6" stroke-width="1.5"/><path d="M47 -52V-36M42 -36H52L50 -30H44Z" fill="#ffc583" stroke="#ffc583"/></g>
+<circle cx="-4" cy="-38" r="5" fill="#f9dfac"/>
+</g>
+</svg></div></div>
+<p class="hint">示意场景与点云为合成数据。轨道区段占用只演示「等待 → 解除 → 续行」，不代表真实设备安全逻辑。</p>
+</div>
+<div class="steps"><b>流程</b><span>感知料堆</span> → <span>选定取料点</span> → <span>检查区段</span> → <span>走行 / 等待 / 到位</span></div>
+</section>
+</div></main>
+<footer class="foot"><div class="wrap"><span>ElfMond · 工程作品记录 / 两个独立交互演示</span><a href="#top">回到顶部 ↑</a></div></footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const pages = [
+  {code:'DEMO-101', rev:'A01', name:'试验平台总图', field:'图号', summary:'台账和图签的图号都是 DEMO-101。'},
+  {code:'DEMO-102', rev:'B01', name:'试验平台布置', field:'版号', summary:'台账 B02 · 图签 B01。请核对原图版号。'},
+  {code:'DEMO-103', rev:'B▧', name:'试验平台剖面', field:'版号', summary:'台账 B03 · 图签版号不清晰。不判错，转人工复核。'}
+];
+const results = [...document.querySelectorAll('.result')];
+function selectPage(index) {
+  const p = pages[index], n = String(index+1).padStart(2,'0');
+  results.forEach((btn,i) => btn.setAttribute('aria-pressed',i===index));
+  el('doc-page').textContent='图纸 '+n+' / 03';
+  el('doc-summary').textContent=p.summary;
+  el('drawing-svg-title').textContent='示例图纸 '+n+'，框选'+p.field+'字段';
+  el('drawing-name').textContent=p.name;
+  el('drawing-code').textContent=p.code;
+  el('drawing-rev').textContent=p.rev;
+  el('drawing-page').textContent=n;
+  el('evidence').setAttribute('x',index===0?'333':'500');
+  el('evidence').setAttribute('width',index===0?'95':'43');
+}
+results.forEach((btn,index)=>btn.addEventListener('click',()=>selectPage(index)));
+selectPage(1);
+
+const cloud = el('cloud');
+const svgNS = 'http://www.w3.org/2000/svg';
+for (const [ox,oy] of [[126,129],[314,84]]) {
+  for (let i=0;i<92;i++) {
+    const a=((i*67)%97)/97, b=((i*41+9)%89)/89;
+    const pt=document.createElementNS(svgNS,'circle');
+    pt.setAttribute('cx',ox+a*74+b*71);
+    pt.setAttribute('cy',oy-a*24+b*28-Math.sin(b*Math.PI)*11);
+    pt.setAttribute('r',i%5===0?1.7:1.05);
+    pt.setAttribute('opacity',.32+(i%7)*.09);
+    cloud.appendChild(pt);
+  }
+}
+el('show-cloud').addEventListener('click',()=>{
+  const shown=el('show-cloud').getAttribute('aria-pressed')==='true';
+  cloud.style.display=shown?'none':'';
+  el('show-cloud').setAttribute('aria-pressed',!shown);
+  el('show-cloud').textContent=shown?'显示合成点云':'隐藏合成点云';
+});
+
+const stop = .39;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let blocked=false, state='idle', progress=0, frame=0, lastTime=null;
+function announce(text,note) {
+  el('yard-state').textContent=text;
+  el('yard-note').textContent=note;
+}
+function pose() {
+  el('machine').setAttribute('transform','translate('+(128+306*progress)+' '+(183-58*progress)+')');
+  el('boom').setAttribute('transform',progress===1?'rotate(20 -4 -38)':'rotate(0 -4 -38)');
+  el('fill').style.width=(progress*100)+'%';
+}
+function occupy(on) {
+  blocked=on;
+  el('block').textContent=on?'释放区段':'占用区段';
+  el('block').setAttribute('aria-pressed',on);
+  el('zone-label').textContent=on?'区段占用':'区段畅通';
+  el('zone').setAttribute('fill',on?'#ff9b88':'#80f0de');
+  el('zone').setAttribute('fill-opacity',on?'.44':'.12');
+  el('zone').setAttribute('stroke',on?'#ff9b88':'#80f0de');
+  if (!on && state==='waiting') move(true);
+}
+function step(now) {
+  if(state!=='moving') return;
+  const next=progress+(reduced?1:(lastTime===null?0:Math.min(now-lastTime,50)/3800));
+  lastTime=now;
+  if(blocked && progress<=stop && next>=stop) {
+    progress=stop; pose(); state='waiting';
+    announce('等待 · 区段被占用','设备停在占用区前。点击「释放区段」后继续。');
+  } else {
+    progress=Math.min(next,1); pose();
+    if(progress<1) frame=requestAnimationFrame(step);
+    else {
+      state='arrived'; el('run').disabled=false;
+      announce('到位 · 目标 B','大车到达取料点，臂架转入作业姿态。');
+    }
+  }
+}
+function move(resuming) {
+  if (!resuming) progress=0;
+  state='moving'; lastTime=null; pose(); el('run').disabled=true;
+  announce(resuming?'续行 · 区段已释放':'走行 · 前往取料点 B','设备沿计划轨道移动。');
+  frame=requestAnimationFrame(step);
+}
+el('block').addEventListener('click',()=>occupy(!blocked));
+el('run').addEventListener('click',()=>move(false));
+el('reset').addEventListener('click',()=>{
+  cancelAnimationFrame(frame);state='idle';progress=0;lastTime=null;occupy(false);pose();
+  el('run').disabled=false;
+  announce('待命 · 等待任务','先试正常走行，再占用区段重跑一次。');
+});
+</script>
+</body>
+</html>
